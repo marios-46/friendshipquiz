@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Friendship Quiz: Who Knows You Best?</title>
+<meta name="description" content="Make a free friendship quiz, share the link and see which friend knows you best. No sign-up.">
+<style>
+:root{--bg:#eef1ff;--card:#fff;--ink:#1d1b4b;--mute:#585785;--main:#5b3df5;--pop:#ffcf33;--ok:#12805c;--line:#d5d8f5}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#141333;--card:#1f1e47;--ink:#f1f0ff;--mute:#b4b3de;--main:#9d8bff;--line:#3a3970;--ok:#5fd6ab}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,sans-serif}
+main,header,footer{max-width:640px;margin:auto;padding:16px}
+header a{color:var(--ink);font-weight:800;text-decoration:none;font-size:20px}
+h1{font-size:clamp(32px,8vw,48px);line-height:1.1;margin:12px 0}
+h2{margin-top:32px}
+.box{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:20px;margin:16px 0}
+input,select{width:100%;padding:12px;margin:6px 0;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+button,.btn{display:inline-block;padding:12px 18px;margin:6px 4px 0 0;border:0;border-radius:999px;background:var(--main);color:var(--card);font:700 16px system-ui,sans-serif;cursor:pointer;text-decoration:none}
+.alt{background:var(--pop);color:#1d1b4b}
+.opt{display:flex;gap:8px;align-items:center}
+.opt input[type=radio]{width:22px;height:22px;flex:none}
+.pick{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.score{font-size:72px;font-weight:900;color:var(--main);margin:0}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+#msg{color:var(--ok);font-weight:700;min-height:1.6em}
+small{color:var(--mute)}
+</style>
+</head>
+<body>
+<header><a href="#">🤝 Friendship Quiz</a></header>
+<main>
+<div id="app"></div>
+<p id="msg" role="status"></p>
+<section id="info">
+<h2>How it works</h2>
+<ol><li>Enter your name and pick a quiz type.</li><li>Choose your true answer for 10 questions. You can rewrite any question or option.</li><li>Send the link on WhatsApp or any app.</li><li>Friends guess your answers and get a score out of 10.</li></ol>
+<h2>What is a friendship quiz?</h2>
+<p>It is a short game about you. You answer first, then your friends try to guess what you picked. The score shows how many answers they got right. It is for fun and does not measure how good a friendship is.</p>
+<h2>Tips for a better quiz</h2>
+<p>Ask about small habits that close friends notice, such as what you order first or when you reply to messages. Keep all four options believable. Never include passwords, addresses or phone numbers.</p>
+<h2>Questions and answers</h2>
+<details><summary>Is it free?</summary><p>Yes. There is no sign-up.</p></details>
+<details><summary>Where is my quiz saved?</summary><p>The quiz is stored inside the link itself, so anyone with the link can read it.</p></details>
+<details><summary>How does the scoreboard work?</summary><p id="boardInfo"></p></details>
+<details><summary>Can I edit a quiz after sharing?</summary><p>No. Make a new one and share the new link.</p></details>
+</section>
+</main>
+<footer><small>Made for fun. Please do not share private information.</small></footer>
+<script>
+// Optional live scoreboard: paste your Firebase Realtime Database URL, without a slash at the end.
+const DB_URL = "";
+
+const BANK = {
+ "Friendship":[["My favourite colour?","Blue","Black","Red","Green"],["My favourite food?","Biryani","Pizza","Burger","Pasta"],["My free day plan?","Sleep","Go out","Gaming","Movies"],["Dream destination?","Turkey","Japan","Switzerland","Maldives"],["My favourite season?","Summer","Winter","Spring","Autumn"],["Tea or coffee?","Tea","Coffee","Both","Neither"],["What annoys me most?","Late replies","Lies","Noise","Waiting"],["My superpower choice?","Fly","Invisible","Read minds","Time travel"],["My favourite hobby?","Cricket","Reading","Cooking","Gaming"],["When I am upset I...","Go quiet","Talk","Sleep","Eat"]],
+ "Best friend":[["How do I reply?","Instantly","In an hour","Next day","Never"],["My biggest fear?","Heights","Insects","Dark","Being alone"],["My comfort food?","Fries","Ice cream","Noodles","Chocolate"],["I spend money on...","Food","Clothes","Gadgets","Travel"],["At a party I am...","Dancing","Eating","Chatting","Leaving early"],["My study style?","Early","Last night","Group","What study?"],["My phone battery is usually...","Full","Half","Low","Dead"],["My top priority?","Family","Career","Money","Peace"],["I wake up at...","6 am","8 am","10 am","Noon"],["Best gift for me?","Food","Perfume","Book","Surprise"]],
+ "Couple":[["My ideal date?","Dinner","Long drive","Movie","Picnic"],["My love language?","Time","Words","Gifts","Help"],["After a fight I...","Say sorry","Wait","Go quiet","Joke"],["Favourite gift?","Flowers","Watch","Letter","Trip"],["I feel loved when you...","Call","Listen","Cook","Plan"],["My pet peeve?","Lateness","Ignoring","Mess","Loudness"],["Dream home?","City flat","Farm house","Beach","Mountains"],["Morning or night?","Morning","Night","Both","Neither"],["Favourite dessert?","Kheer","Cake","Ice cream","Gulab jamun"],["Weekend with you?","Stay in","Eat out","Travel","Shopping"]],
+ "Sibling":[["Who do I blame first?","You","The cat","Nobody","Myself"],["My chore to avoid?","Dishes","Laundry","Cleaning","Cooking"],["My childhood favourite?","Cartoons","Cycling","Cricket","Drawing"],["I borrow your...","Charger","Clothes","Money","Nothing"],["TV remote belongs to...","Me","You","Parents","Whoever is first"],["Favourite family meal?","Biryani","Karahi","Daal","BBQ"],["Best school subject?","Maths","English","Science","Art"],["I am the...","Smart one","Funny one","Calm one","Dramatic one"],["When in trouble I...","Run","Cry","Argue","Call you"],["Secret keeping?","Great","Okay","Poor","Terrible"]]
+};
+const app=document.getElementById("app"), info=document.getElementById("info"), msg=document.getElementById("msg");
+document.getElementById("boardInfo").textContent = DB_URL ? "Scores appear on the quiz scoreboard automatically." : "After playing, your friend sends you a result link. Open it on the device where you want to keep the scoreboard.";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const dec=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))));
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const link=h=>location.href.split("#")[0]+"#"+h;
+const say=t=>msg.textContent=t;
+const $=id=>document.getElementById(id);
+function screen(html,home){app.innerHTML=html;info.hidden=!home;say("");scrollTo(0,0)}
+
+function home(){
+ const mine=load("mine",[]);
+ screen(`<h1>How well do your friends know you?</h1><p>Make your quiz in 2 minutes, share one link and find out.</p>
+ <div class="box"><label for="name">Your name</label><input id="name" maxlength="30">
+ <label for="type">Quiz type</label><select id="type">${Object.keys(BANK).map(k=>`<option>${k}</option>`).join("")}</select>
+ <button id="go">Create my quiz</button></div>
+ ${mine.length?`<div class="box"><b>My quizzes</b><br>${mine.map(m=>`<a href="#b=${m.q}">${esc(m.n)}: ${esc(m.t)}</a>`).join("<br>")}</div>`:""}`,true);
+ $("go").onclick=()=>{const n=$("name").value.trim(); if(!n)return say("Please enter your name.");
+  const t=$("type").value; create({i:Math.random().toString(36).slice(2,10),n,t,q:[]},BANK[t],0)};
+}
+
+function create(quiz,list,k){
+ const [q,...o]=list[k];
+ screen(`<div class="box"><small>Question ${k+1} of ${list.length}. Edit any text, then mark your answer.</small>
+ <input id="q" value="${esc(q)}" maxlength="90" aria-label="Question">
+ ${o.map((x,j)=>`<div class="opt"><input type="radio" name="a" value="${j}" aria-label="Correct answer ${j+1}"><input class="o" value="${esc(x)}" maxlength="40" aria-label="Option ${j+1}"></div>`).join("")}
+ <button id="next">${k+1<list.length?"Next question":"Get my link"}</button></div>`);
+ $("next").onclick=()=>{
+  const a=app.querySelector("[name=a]:checked"), text=$("q").value.trim(), opts=[...app.querySelectorAll(".o")].map(e=>e.value.trim());
+  if(!a||!text||opts.some(x=>!x))return say("Fill every box and mark your answer.");
+  quiz.q.push([text,opts,+a.value]);
+  if(k+1<list.length)return create(quiz,list,k+1);
+  const code=enc(quiz); save("mine",[{q:code,n:quiz.n,t:quiz.t},...load("mine",[])].slice(0,10));
+  location.hash="b="+code;
+ };
+}
+
+function shareBox(url,text){
+ const u=encodeURIComponent(url), t=encodeURIComponent(text);
+ return `<input readonly value="${esc(url)}" aria-label="Share link"><button data-copy="${esc(url)}">Copy link</button>
+ <a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/?text=${t}%20${u}">WhatsApp</a>
+ <a class="btn alt" target="_blank" rel="noopener" href="https://t.me/share/url?url=${u}&text=${t}">Telegram</a>
+ <a class="btn alt" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${u}">Facebook</a>
+ <a class="btn alt" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=${t}&url=${u}">X</a>`;
+}
+app.onclick=async e=>{const c=e.target.dataset.copy; if(!c)return;
+ try{await navigator.clipboard.writeText(c);say("Link copied.")}catch{say("Select the link and copy it.")}};
+
+async function board(code){
+ const quiz=dec(code);
+ screen(`<h1>${esc(quiz.n)}’s quiz is ready</h1><div class="box">${shareBox(link("p="+code),"How well do you know me? Take my quiz:")}</div>
+ <div class="box"><b>Scoreboard</b><div id="rows">Loading…</div><button id="re">Refresh</button></div><a class="btn" href="#">Make a new quiz</a>`);
+ $("re").onclick=()=>board(code);
+ let rows=load("s"+quiz.i,[]);
+ if(DB_URL)try{const r=await fetch(`${DB_URL}/scores/${quiz.i}.json`); if(!r.ok)throw 0; rows=Object.values(await r.json()||{})}catch{say("Could not load live scores.")}
+ rows.sort((a,b)=>b.s-a.s);
+ if($("rows"))$("rows").innerHTML=rows.length?`<table><tr><th>Rank</th><th>Name</th><th>Score</th></tr>${rows.map((r,j)=>`<tr><td>${j+1}</td><td>${esc(r.n)}</td><td>${+r.s}/${quiz.q.length}</td></tr>`).join("")}</table>`:"<p>No scores yet. Send your link to a friend.</p>";
+}
+
+function play(code){
+ const quiz=dec(code);
+ screen(`<h1>How well do you know ${esc(quiz.n)}?</h1><div class="box"><label for="name">Your name</label><input id="name" maxlength="30"><button id="go">Start quiz</button></div>`);
+ $("go").onclick=()=>{const me=$("name").value.trim(); me?ask(0,0,me):say("Please enter your name.")};
+ function ask(k,score,me){
+  if(k==quiz.q.length)return done(score,me);
+  const [q,o,a]=quiz.q[k];
+  screen(`<div class="box"><small>${k+1} of ${quiz.q.length}</small><h2>${esc(q)}</h2>${o.map((x,j)=>`<button class="pick" data-j="${j}">${esc(x)}</button>`).join("")}</div>`);
+  app.querySelectorAll(".pick").forEach(b=>b.onclick=()=>{
+   const right=+b.dataset.j==a; app.querySelectorAll(".pick").forEach(x=>x.disabled=true);
+   say(right?"✅ Correct":"❌ It was: "+o[a]); setTimeout(()=>ask(k+1,score+right,me),900)});
+ }
+ async function done(s,me){
+  const p=Math.round(s/quiz.q.length*100), v=p>=80?"True bestie!":p>=50?"Good friend":"Time to hang out more";
+  const res={i:quiz.i,n:me,s};
+  screen(`<div class="box"><p>${esc(me)}, you know ${esc(quiz.n)}</p><p class="score">${p}%</p><p>${s} of ${quiz.q.length}. ${v}</p><button id="img">Download result card</button></div>
+  <div class="box">${DB_URL?"<p>Your score is being saved.</p>":`<b>Send your score to ${esc(quiz.n)}</b>${shareBox(link("r="+enc({...res,q:code})),`I scored ${s}/${quiz.q.length} on your quiz:`)}`}</div>
+  <a class="btn alt" href="#">Make your own quiz</a>`);
+  $("img").onclick=()=>{const c=document.createElement("canvas");c.width=c.height=1080;const x=c.getContext("2d");
+   x.fillStyle="#5b3df5";x.fillRect(0,0,1080,1080);x.textAlign="center";x.fillStyle="#fff";x.font="bold 56px sans-serif";x.fillText(`${me} knows ${quiz.n}`,540,330,1000);
+   x.fillStyle="#ffcf33";x.font="bold 260px sans-serif";x.fillText(p+"%",540,650);x.fillStyle="#fff";x.font="56px sans-serif";x.fillText(v,540,800);
+   const a=document.createElement("a");a.download="friendship-result.png";a.href=c.toDataURL();a.click()};
+  if(DB_URL)try{const r=await fetch(`${DB_URL}/scores/${quiz.i}.json`,{method:"POST",body:JSON.stringify({n:me,s})});if(!r.ok)throw 0;say("Score saved.")}catch{say("Score could not be saved.")}
+ }
+}
+
+function result(code){
+ const r=dec(code), rows=load("s"+r.i,[]).filter(x=>x.n!==r.n);
+ save("s"+r.i,[...rows,{n:r.n,s:r.s}]);
+ location.replace(link("b="+r.q));
+}
+
+function route(){
+ const h=location.hash.slice(1), k=h.slice(0,2), v=h.slice(2);
+ try{ k=="p="?play(v):k=="b="?board(v):k=="r="?result(v):home() }
+ catch{ home(); say("This link is broken. Ask your friend to send it again.") }
+}
+onhashchange=route; route();
+</script>
+</body>
+</html>
